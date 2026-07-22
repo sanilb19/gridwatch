@@ -15,6 +15,7 @@ FORECAST_PATH = Path("data/processed/forecast_results.parquet")
 ANOMALY_PATH = Path("reports/top_anomalies.csv")
 MODEL_METRICS_PATH = Path("reports/model_metrics.json")
 BASELINE_METRICS_PATH = Path("reports/baseline_metrics.json")
+PERFORMANCE_BREAKDOWNS_PATH = Path("reports/performance_breakdowns.json")
 
 SERIES_LABELS = {
     "actual_demand_mw": "Actual demand",
@@ -52,6 +53,27 @@ def metric_value(metrics: dict, path: list[str]) -> float | None:
     return float(current) if current is not None else None
 
 
+def breakdown_table(
+    rows: list[dict],
+    label_col: str,
+    display_label: str = "Segment",
+) -> pd.DataFrame:
+    if not rows:
+        return pd.DataFrame()
+    table = pd.DataFrame(rows)
+    return table.rename(
+        columns={
+            label_col: display_label,
+            "rows": "Rows",
+            "official_mae": "Official MAE",
+            "corrected_mae": "Corrected MAE",
+            "mae_improvement_pct": "MAE Improvement %",
+            "official_bias": "Official Bias",
+            "corrected_bias": "Corrected Bias",
+        }
+    )
+
+
 st.set_page_config(page_title="GridCast CA", layout="wide")
 st.title("GridCast CA")
 st.caption(
@@ -66,6 +88,7 @@ if not FORECAST_PATH.exists():
 all_forecasts = pd.read_parquet(FORECAST_PATH).sort_values("period")
 metrics = load_json(MODEL_METRICS_PATH)
 baseline_metrics = load_json(BASELINE_METRICS_PATH)
+breakdowns = load_json(PERFORMANCE_BREAKDOWNS_PATH)
 test_forecasts = all_forecasts[all_forecasts["split"] == "test"]
 
 st.subheader("Model Status")
@@ -91,7 +114,11 @@ split_label = st.selectbox(
         "all": "All available rows",
     }[value],
 )
-window = all_forecasts if split_label == "all" else all_forecasts[all_forecasts["split"] == split_label]
+window = (
+    all_forecasts
+    if split_label == "all"
+    else all_forecasts[all_forecasts["split"] == split_label]
+)
 date_min = window["period"].min().date()
 date_max = window["period"].max().date()
 selected = st.date_input(
@@ -127,7 +154,9 @@ forecast_fig = px.line(
         "variable": "Series",
     },
 )
-forecast_fig.for_each_trace(lambda trace: trace.update(name=SERIES_LABELS.get(trace.name, trace.name)))
+forecast_fig.for_each_trace(
+    lambda trace: trace.update(name=SERIES_LABELS.get(trace.name, trace.name))
+)
 forecast_fig.update_layout(legend_title_text="", hovermode="x unified")
 st.plotly_chart(forecast_fig, width="stretch")
 
@@ -147,7 +176,9 @@ error_fig = px.line(
         "variable": "Error series",
     },
 )
-error_fig.for_each_trace(lambda trace: trace.update(name=SERIES_LABELS.get(trace.name, trace.name)))
+error_fig.for_each_trace(
+    lambda trace: trace.update(name=SERIES_LABELS.get(trace.name, trace.name))
+)
 error_fig.add_hline(y=0, line_color="#666", line_dash="dash", annotation_text="Perfect forecast")
 error_fig.update_layout(legend_title_text="", hovermode="x unified")
 st.plotly_chart(error_fig, width="stretch")
@@ -184,15 +215,61 @@ hour_fig.for_each_trace(
 hour_fig.update_layout(legend_title_text="")
 st.plotly_chart(hour_fig, width="stretch")
 
+st.subheader("Model Report")
+if breakdowns:
+    st.caption(
+        "These tables show whether the correction helps consistently across the "
+        "chronological test period."
+    )
+    report_cols = st.columns(2)
+    month_table = breakdown_table(breakdowns.get("by_month", []), "month", "Month")
+    demand_table = breakdown_table(breakdowns.get("by_demand_band", []), "demand_band")
+    weekday_table = breakdown_table(breakdowns.get("by_weekday_type", []), "weekday_type")
+
+    with report_cols[0]:
+        st.markdown("**Monthly Test Performance**")
+        st.dataframe(
+            month_table,
+            width="stretch",
+            hide_index=True,
+            column_config={
+                "Official MAE": st.column_config.NumberColumn(format="%.0f MW"),
+                "Corrected MAE": st.column_config.NumberColumn(format="%.0f MW"),
+                "MAE Improvement %": st.column_config.NumberColumn(format="%.1f%%"),
+                "Official Bias": st.column_config.NumberColumn(format="%.0f MW"),
+                "Corrected Bias": st.column_config.NumberColumn(format="%.0f MW"),
+            },
+        )
+
+    with report_cols[1]:
+        st.markdown("**Peak And Calendar Slices**")
+        st.dataframe(
+            pd.concat([demand_table, weekday_table], ignore_index=True),
+            width="stretch",
+            hide_index=True,
+            column_config={
+                "Official MAE": st.column_config.NumberColumn(format="%.0f MW"),
+                "Corrected MAE": st.column_config.NumberColumn(format="%.0f MW"),
+                "MAE Improvement %": st.column_config.NumberColumn(format="%.1f%%"),
+                "Official Bias": st.column_config.NumberColumn(format="%.0f MW"),
+                "Corrected Bias": st.column_config.NumberColumn(format="%.0f MW"),
+            },
+        )
+else:
+    st.info("Run `make report` to generate grouped performance breakdowns.")
+
 st.subheader("Anomaly Review")
 if ANOMALY_PATH.exists():
     anomalies = pd.read_csv(ANOMALY_PATH)
+    if "quality_flag" in anomalies:
+        anomalies["quality_flag"] = anomalies["quality_flag"].fillna("")
     anomaly_display = anomalies.rename(
         columns={
             "period": "Hour (UTC)",
             "category": "Category",
             "corrected_residual_mw": "Corrected forecast error (MW)",
             "anomaly_score": "Residual anomaly score",
+            "quality_flag": "Quality flag",
             "observed_grid_context": "Observed grid context",
         }
     )
@@ -203,6 +280,7 @@ if ANOMALY_PATH.exists():
             "Category",
             "Corrected forecast error (MW)",
             "Residual anomaly score",
+            "Quality flag",
             "Observed grid context",
         ]
         if col in anomaly_display.columns

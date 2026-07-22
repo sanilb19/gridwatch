@@ -40,8 +40,28 @@ def detect_residual_anomalies(
     return work
 
 
+def add_quality_flags(df: pd.DataFrame) -> pd.DataFrame:
+    work = df.sort_values("period").copy()
+    if "actual_demand_mw" not in work:
+        work["quality_flag"] = ""
+        return work
+
+    neighbor_median = (
+        work["actual_demand_mw"].shift(1).add(work["actual_demand_mw"].shift(-1)) / 2
+    )
+    demand_gap = (work["actual_demand_mw"] - neighbor_median).abs()
+    suspicious_demand = demand_gap >= 8_000
+
+    if "net_generation_mw" in work:
+        suspicious_demand &= work["net_generation_mw"] > work["actual_demand_mw"] * 1.5
+
+    work["quality_flag"] = ""
+    work.loc[suspicious_demand, "quality_flag"] = "possible_demand_data_discontinuity"
+    return work
+
+
 def build_top_anomalies(df: pd.DataFrame, *, limit: int = 50) -> pd.DataFrame:
-    detected = detect_residual_anomalies(df)
+    detected = add_quality_flags(detect_residual_anomalies(df))
     anomalies = detected[detected["is_anomaly"]].copy()
     if anomalies.empty:
         return anomalies

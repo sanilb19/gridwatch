@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from src.anomalies.detect import build_top_anomalies, detect_residual_anomalies
+from src.anomalies.detect import add_quality_flags, build_top_anomalies, detect_residual_anomalies
 from src.anomalies.explain import categorize_anomaly, structured_context
 
 
@@ -63,3 +63,17 @@ def test_build_top_anomalies_adds_category_and_context():
     assert len(top) == 1
     assert top["category"].iloc[0] == "renewable_ramp_event"
     assert "solar generation declining" in top["observed_grid_context"].iloc[0]
+
+
+def test_add_quality_flags_marks_demand_discontinuity():
+    df = pd.DataFrame(
+        {
+            "period": pd.date_range("2025-07-31T20:00Z", periods=3, freq="h"),
+            "actual_demand_mw": [29_881.0, 11_819.0, 29_886.0],
+            "net_generation_mw": [29_776.0, 27_732.0, 30_783.0],
+        }
+    )
+
+    flagged = add_quality_flags(df)
+
+    assert flagged.loc[1, "quality_flag"] == "possible_demand_data_discontinuity"

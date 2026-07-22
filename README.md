@@ -43,9 +43,20 @@ make data START=2024-07-01T00 END=2024-08-01T00
 make process
 make baselines
 make train
+make report
 make anomalies
 ```
 
+After raw data exists, `make pipeline` runs `process`, `baselines`, `train`, `report`, and `anomalies` in order.
+
+Run the local dashboard:
+
+```bash
+make run-dashboard
+```
+
+See `DEMO_NOTES.md` for the current full-range result, demo sequence, and caveats.
+
 ## Current Scope
 
-The scaffold currently includes repeatable EIA ingestion, raw-to-processed parquet assembly, raw-data validation, leakage-aware feature construction, chronological splits, naive baselines, residual model training, forecast result export, and tests for pagination, numeric parsing, validation, processing, anomalies, and future-feature exclusion.
+The scaffold currently includes repeatable EIA ingestion, raw-to-processed parquet assembly, raw-data validation, leakage-aware feature construction, chronological splits, naive baselines, residual model training, forecast result export, grouped performance reports, anomaly reporting, and tests for pagination, numeric parsing, validation, processing, anomalies, API behavior, and future-feature exclusion.

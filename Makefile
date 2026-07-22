@@ -1,4 +1,4 @@
-.PHONY: data process baselines train anomalies run-api run-dashboard test lint
+.PHONY: data process baselines train report anomalies pipeline run-api run-dashboard test lint
 
 PYTHON ?= $(shell if [ -x .venv/bin/python ]; then echo .venv/bin/python; else echo python; fi)
 START ?= 2024-07-01T00
@@ -16,8 +16,13 @@ baselines:
 train:
 	$(PYTHON) -m src.models.train
 
+report:
+	$(PYTHON) -m src.models.evaluate
+
 anomalies:
 	$(PYTHON) -m src.anomalies.detect
+
+pipeline: process baselines train report anomalies
 
 run-api:
 	$(PYTHON) -m uvicorn app.api:app --reload

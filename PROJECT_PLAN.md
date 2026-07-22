@@ -24,7 +24,7 @@ The repository already includes a functional scaffold:
 - `src/features/build_features.py`: calendar and lag features with a guard against future-observed forecast inputs.
 - `src/models/baselines.py`: official forecast, yesterday, and last-week baselines.
 - `src/models/train.py`: residual model training with chronological splits and saved forecast results.
-- `src/models/evaluate.py`: MAE, RMSE, bias, and improvement metrics.
+- `src/models/evaluate.py`: MAE, RMSE, bias, improvement metrics, and grouped test reports.
 - `src/anomalies/detect.py`: rolling residual anomaly detection and report generation.
 - `src/anomalies/explain.py`: deterministic anomaly categories and structured context.
 - `app/api.py`: `/health`, `/metrics`, `/forecast`, and `/anomalies` endpoints.
@@ -183,6 +183,7 @@ Dashboard sections:
 
 - Event-detail API endpoint is implemented.
 - Dashboard now includes the forecast explorer, residual chart, anomaly table, and selected-event JSON.
+- Dashboard now includes grouped model performance by month, peak-demand band, and calendar type.
 - Health endpoint test is implemented.
 - Remaining dashboard work: add a model report section with metric breakdowns and feature importance.
 
