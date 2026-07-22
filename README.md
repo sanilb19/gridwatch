@@ -32,6 +32,7 @@ The Makefile uses `.venv/bin/python` automatically when the virtualenv exists.
 make test
 make lint
 make data START=2023-01-01T00 END=2026-06-30T00
+make fix-libomp
 make pipeline
 make run-dashboard
 ```
@@ -53,16 +54,16 @@ make run-dashboard
 On the chronological test period beginning `2025-07-01`, the current local run reports:
 
 - Official forecast MAE: `2,337 MW`
-- Corrected forecast MAE: `804 MW`
-- MAE improvement: `65.6%`
+- Corrected forecast MAE: `853 MW`
+- MAE improvement: `63.5%`
 - Official forecast bias: `2,094 MW`
-- Corrected forecast bias: `474 MW`
+- Corrected forecast bias: `525 MW`
 
 The correction improves every monthly test slice in `reports/performance_breakdowns.json`. The largest anomaly is flagged as a possible demand data discontinuity, which is why the project treats anomaly review as audit evidence rather than proof of a grid failure.
 
 ## Caveats
 
 - Generated data, model artifacts, and reports are intentionally ignored by git.
-- The current local run used scikit-learn histogram gradient boosting because XGBoost could not load without `libomp`.
+- On macOS, `make fix-libomp` can repair XGBoost linkage by reusing the `libomp` bundled with scikit-learn in the virtualenv.
 - Same-hour observed generation is not used as a forecast input; it is only used for post-hour event context.
 - Anomaly candidates are not outage claims.

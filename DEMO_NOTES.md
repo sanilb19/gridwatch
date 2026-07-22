@@ -8,17 +8,17 @@ Training uses data before `2025-01-01`, validation uses January through June 202
 On the chronological test period:
 
 - Official day-ahead forecast MAE: `2,337 MW`
-- AI-corrected forecast MAE: `804 MW`
-- MAE improvement: `65.6%`
+- AI-corrected forecast MAE: `853 MW`
+- MAE improvement: `63.5%`
 - Official forecast bias: `2,094 MW`
-- Corrected forecast bias: `474 MW`
+- Corrected forecast bias: `525 MW`
 - Official underprediction rate: `81.5%`
-- Corrected underprediction rate: `65.2%`
+- Corrected underprediction rate: `65.7%`
 - Worst 1% official underprediction: `9,277 MW`
-- Worst 1% corrected underprediction: `3,505 MW`
+- Worst 1% corrected underprediction: `3,717 MW`
 - Top anomaly candidates generated: `50`
 
-The correction improves every monthly test slice in the generated performance report. The weakest month is March 2026, still improving MAE by about `54.8%`. Peak-demand hours improve by about `60.3%`, which is lower than the overall result but still strong.
+The correction improves every monthly test slice in the generated performance report. The weakest month is March 2026, still improving MAE by about `52.3%`. Peak-demand hours improve by about `55.4%`, which is lower than the overall result but still strong.
 
 The dashboard should be framed as **GridWatch CA**, a forecast-reliability audit. The central question is not whether this is a new generic load forecaster; it is when CAISO's submitted forecast misses, how risky underprediction is, and what evidence appears around large misses.
 
@@ -36,7 +36,7 @@ The largest anomaly currently looks more like a possible demand data discontinui
 
 ## Caveats
 
-- The current local run used scikit-learn histogram gradient boosting because XGBoost could not load without `libomp`.
+- The current local run uses XGBoost. On macOS, `make fix-libomp` repairs local OpenMP linkage by reusing the `libomp` bundled with scikit-learn in the virtualenv.
 - The anomaly detector flags operational anomaly candidates, not outages or equipment failures.
 - The model uses forecast-safe lag and calendar features. Same-hour observed generation is only used for post-hour anomaly context.
 - Before making broad claims, manually inspect the largest anomalies and validate behavior around daylight saving transitions, holidays, and extreme heat days.

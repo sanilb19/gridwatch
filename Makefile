@@ -1,4 +1,4 @@
-.PHONY: data process baselines train report anomalies pipeline run-api run-dashboard test lint
+.PHONY: data process baselines fix-libomp train report anomalies pipeline run-api run-dashboard test lint
 
 PYTHON ?= $(shell if [ -x .venv/bin/python ]; then echo .venv/bin/python; else echo python; fi)
 START ?= 2024-07-01T00
@@ -13,7 +13,10 @@ process:
 baselines:
 	$(PYTHON) -m src.models.baselines
 
-train:
+fix-libomp:
+	$(PYTHON) scripts/fix_xgboost_libomp.py
+
+train: fix-libomp
 	$(PYTHON) -m src.models.train
 
 report:
