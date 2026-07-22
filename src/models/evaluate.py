@@ -38,6 +38,50 @@ def forecast_comparison_metrics(df: pd.DataFrame) -> dict[str, float]:
     }
 
 
+def max_consecutive_true(values: pd.Series) -> int:
+    longest = 0
+    current = 0
+    for value in values.fillna(False):
+        if bool(value):
+            current += 1
+            longest = max(longest, current)
+        else:
+            current = 0
+    return longest
+
+
+def operational_risk_metrics(df: pd.DataFrame) -> dict[str, float | int]:
+    work = df.copy()
+    if "official_residual_mw" not in work:
+        work["official_residual_mw"] = work["actual_demand_mw"] - work["official_forecast_mw"]
+    if "corrected_residual_mw" not in work:
+        work["corrected_residual_mw"] = work["actual_demand_mw"] - work["corrected_forecast_mw"]
+
+    official_under = work["official_residual_mw"] > 0
+    corrected_under = work["corrected_residual_mw"] > 0
+    peak_cutoff = df["actual_demand_mw"].quantile(0.9)
+    peak_hours = work[work["actual_demand_mw"] >= peak_cutoff]
+    official_under_mw = work["official_residual_mw"].clip(lower=0)
+    corrected_under_mw = work["corrected_residual_mw"].clip(lower=0)
+
+    return {
+        "rows": int(len(df)),
+        "official_underprediction_rate": float(official_under.mean()),
+        "corrected_underprediction_rate": float(corrected_under.mean()),
+        "official_worst_1pct_underprediction_mw": float(official_under_mw.quantile(0.99)),
+        "corrected_worst_1pct_underprediction_mw": float(corrected_under_mw.quantile(0.99)),
+        "official_peak_hour_mae": regression_metrics(
+            peak_hours["actual_demand_mw"], peak_hours["official_forecast_mw"]
+        )["mae"],
+        "corrected_peak_hour_mae": regression_metrics(
+            peak_hours["actual_demand_mw"], peak_hours["corrected_forecast_mw"]
+        )["mae"],
+        "official_max_consecutive_underforecast_hours": max_consecutive_true(official_under),
+        "corrected_max_consecutive_underforecast_hours": max_consecutive_true(corrected_under),
+        "required_reserve_margin_proxy_mw": float(official_under_mw.max()),
+    }
+
+
 def grouped_forecast_breakdown(
     df: pd.DataFrame,
     group_col: str,
@@ -80,6 +124,7 @@ def build_performance_breakdowns(df: pd.DataFrame, *, split: str = "test") -> di
     return {
         "split": split,
         "overall": forecast_comparison_metrics(work),
+        "operational_risk": operational_risk_metrics(work),
         "by_month": grouped_forecast_breakdown(work, "month"),
         "by_hour": grouped_forecast_breakdown(work, "hour"),
         "by_weekday_type": grouped_forecast_breakdown(work, "weekday_type"),

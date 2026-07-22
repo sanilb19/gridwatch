@@ -1,2 +1,1 @@
-"""GridCast CA package."""
-
+"""GridWatch CA package."""

@@ -2,6 +2,7 @@
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+*.egg-info/
 *.pyc
 .DS_Store
 data/raw/*.parquet
@@ -11,4 +12,3 @@ reports/*.json
 reports/*.csv
 !artifacts/.gitkeep
 !reports/.gitkeep
-

@@ -1,4 +1,4 @@
-"""FastAPI service for GridCast CA artifacts."""
+"""FastAPI service for GridWatch CA artifacts."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
 
 
-app = FastAPI(title="GridCast CA", version="0.1.0")
+app = FastAPI(title="GridWatch CA", version="0.1.0")
 
 
 def _read_json(path: Path) -> dict:

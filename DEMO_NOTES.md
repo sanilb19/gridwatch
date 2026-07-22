@@ -12,17 +12,23 @@ On the chronological test period:
 - MAE improvement: `65.6%`
 - Official forecast bias: `2,094 MW`
 - Corrected forecast bias: `474 MW`
+- Official underprediction rate: `81.5%`
+- Corrected underprediction rate: `65.2%`
+- Worst 1% official underprediction: `9,277 MW`
+- Worst 1% corrected underprediction: `3,505 MW`
 - Top anomaly candidates generated: `50`
 
 The correction improves every monthly test slice in the generated performance report. The weakest month is March 2026, still improving MAE by about `54.8%`. Peak-demand hours improve by about `60.3%`, which is lower than the overall result but still strong.
+
+The dashboard should be framed as **GridWatch CA**, a forecast-reliability audit. The central question is not whether this is a new generic load forecaster; it is when CAISO's submitted forecast misses, how risky underprediction is, and what evidence appears around large misses.
 
 The largest anomaly currently looks more like a possible demand data discontinuity than a grid event: demand drops from roughly `30 GW` to `11.8 GW` for one hour while net generation remains around `27.7 GW`, then demand returns near `30 GW`. The anomaly report includes a `quality_flag` column so these cases are visible instead of over-interpreted.
 
 ## Demo Flow
 
 1. Open the dashboard with `make run-dashboard`.
-2. Start with **Model Status** and explain MAE as average absolute forecast error.
-3. Show **Demand Forecast Comparison** to compare actual demand, official forecast, and corrected forecast.
+2. Start with **Forecast Reliability Summary** and explain MAE as average absolute forecast error.
+3. Show **Official Forecast Audit** to compare actual demand, official forecast, and corrected forecast.
 4. Show **Forecast Error Before And After Correction**. Positive error means demand came in above forecast; negative error means demand came in below forecast.
 5. Use **Error Pattern By Hour Of Day** to show whether the correction helps across daily operating patterns.
 6. Use **Model Report** to show monthly and peak-demand breakdowns.

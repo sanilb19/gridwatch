@@ -1,7 +1,7 @@
 [project]
-name = "gridcast-ca"
+name = "gridwatch-ca"
 version = "0.1.0"
-description = "CAISO demand forecast correction and anomaly analysis using EIA hourly grid data."
+description = "CAISO day-ahead forecast reliability audit using EIA hourly grid data."
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
@@ -35,4 +35,3 @@ pythonpath = ["."]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-

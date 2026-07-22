@@ -1,36 +1,27 @@
-# GridCast CA
+# GridWatch CA
 
-GridCast CA is a one-week MVP for correcting CAISO day-ahead electricity demand forecasts with EIA hourly grid data, then using corrected-forecast residuals to surface operational anomalies.
+GridWatch CA is an AI audit system for CAISO's publicly submitted day-ahead demand forecasts in DOE/EIA hourly grid data. Instead of presenting another generic load forecaster, it asks: when does the official forecast fail, how large is the operational risk, and what grid context appears around the miss?
 
-## Plan Edits
+The project learns a residual correction model for `actual_demand_mw - official_forecast_mw`, but the correction is one part of a broader reliability audit. The dashboard separates forecast misses from likely source-data anomalies and connects major misses to demand regimes, fuel mix, interchange, and ramp context.
 
-- Keep `forecast_time` features separate from `observed_after_hour` fields. Lagged demand and lagged generation are valid model inputs; same-hour actual generation is only valid for retrospective explanations.
-- Treat "beat CAISO" as an analysis question, not a promise. The primary result is where residual learning improves or worsens the official forecast.
-- Start with one month of data before pulling the full 2023-2026 range. This catches endpoint, timezone, and pagination issues cheaply.
-- Use a single Dockerfile unless another service is added. Docker Compose is unnecessary for the one-container MVP.
-- Defer SHAP until the residual model is stable. Deterministic anomaly context can ship first.
+## What It Shows
 
-## Immediate Setup
+- Official forecast versus actual CAISO demand.
+- Audit-model corrected forecast.
+- Forecast error before and after correction.
+- Underprediction rate, worst 1% underprediction, peak-hour error, and consecutive underforecast runs.
+- Monthly, hourly, weekday/weekend, and peak-demand performance breakdowns.
+- Ranked anomaly candidates with quality flags and surrounding-event charts.
 
-1. Register for an EIA API key: https://www.eia.gov/opendata/register.php
-2. Export it before ingestion:
+## Setup
 
-```bash
-export EIA_API_KEY="your-key"
-```
-
-3. Install dependencies:
+Register for an EIA API key at <https://www.eia.gov/opendata/register.php>, then install the project:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
-```
-
-4. Pull a one-month smoke dataset:
-
-```bash
-python -m src.data.fetch_eia --start 2024-07-01T00 --end 2024-08-01T00
+export EIA_API_KEY="your-key"
 ```
 
 ## Commands
@@ -39,24 +30,39 @@ The Makefile uses `.venv/bin/python` automatically when the virtualenv exists.
 
 ```bash
 make test
-make data START=2024-07-01T00 END=2024-08-01T00
-make process
-make baselines
-make train
-make report
-make anomalies
-```
-
-After raw data exists, `make pipeline` runs `process`, `baselines`, `train`, `report`, and `anomalies` in order.
-
-Run the local dashboard:
-
-```bash
+make lint
+make data START=2023-01-01T00 END=2026-06-30T00
+make pipeline
 make run-dashboard
 ```
 
-See `DEMO_NOTES.md` for the current full-range result, demo sequence, and caveats.
+`make pipeline` runs `process`, `baselines`, `train`, `report`, and `anomalies` after raw EIA parquet files exist.
 
-## Current Scope
+## Repository Structure
 
-The scaffold currently includes repeatable EIA ingestion, raw-to-processed parquet assembly, raw-data validation, leakage-aware feature construction, chronological splits, naive baselines, residual model training, forecast result export, grouped performance reports, anomaly reporting, and tests for pagination, numeric parsing, validation, processing, anomalies, API behavior, and future-feature exclusion.
+- `src/data/`: EIA ingestion, validation, and raw-to-processed parquet assembly.
+- `src/features/`: leakage-aware calendar, lag, and rolling features.
+- `src/models/`: baselines, residual model training, and reliability reports.
+- `src/anomalies/`: residual anomaly detection, quality flags, and structured context.
+- `app/`: FastAPI service and Streamlit dashboard.
+- `tests/`: pytest coverage for ingestion, processing, features, metrics, API, and anomalies.
+- `DEMO_NOTES.md`: current full-range result, demo sequence, and caveats.
+
+## Current Result
+
+On the chronological test period beginning `2025-07-01`, the current local run reports:
+
+- Official forecast MAE: `2,337 MW`
+- Corrected forecast MAE: `804 MW`
+- MAE improvement: `65.6%`
+- Official forecast bias: `2,094 MW`
+- Corrected forecast bias: `474 MW`
+
+The correction improves every monthly test slice in `reports/performance_breakdowns.json`. The largest anomaly is flagged as a possible demand data discontinuity, which is why the project treats anomaly review as audit evidence rather than proof of a grid failure.
+
+## Caveats
+
+- Generated data, model artifacts, and reports are intentionally ignored by git.
+- The current local run used scikit-learn histogram gradient boosting because XGBoost could not load without `libomp`.
+- Same-hour observed generation is not used as a forecast input; it is only used for post-hour event context.
+- Anomaly candidates are not outage claims.

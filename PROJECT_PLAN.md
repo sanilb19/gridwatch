@@ -1,18 +1,20 @@
-# GridCast CA Project Plan
+# GridWatch CA Project Plan
 
 ## Goal
 
-Build a one-week MVP that uses DOE/EIA hourly grid data for the California Independent System Operator (CAISO) to:
+Build a one-week MVP that uses DOE/EIA hourly grid data for the California Independent System Operator (CAISO) to audit the reliability of the official day-ahead demand forecast:
 
 - Compare actual demand against the EIA/CAISO day-ahead demand forecast.
+- Measure underprediction risk, peak-hour misses, and repeated underforecast runs.
 - Train a residual correction model for forecast error:
   `forecast_error_mw = actual_demand_mw - official_forecast_mw`.
 - Produce a corrected forecast:
   `corrected_forecast_mw = official_forecast_mw + predicted_forecast_error_mw`.
-- Detect unusual operational conditions from corrected-forecast residuals.
+- Separate likely source-data anomalies from credible forecast misses.
+- Connect large misses to observed generation, interchange, and ramp context.
 - Serve metrics, forecasts, and anomalies through a FastAPI API and Streamlit dashboard.
 
-The project should investigate when learned correction helps or hurts the official forecast. Do not claim that this system operationally outperforms CAISO.
+The project should investigate when the official forecast fails and when learned correction helps. Do not claim that this system operationally outperforms CAISO.
 
 ## Current Repository Status
 
@@ -28,14 +30,13 @@ The repository already includes a functional scaffold:
 - `src/anomalies/detect.py`: rolling residual anomaly detection and report generation.
 - `src/anomalies/explain.py`: deterministic anomaly categories and structured context.
 - `app/api.py`: `/health`, `/metrics`, `/forecast`, and `/anomalies` endpoints.
-- `app/dashboard.py`: basic Streamlit forecast and residual charts.
+- `app/dashboard.py`: Streamlit audit dashboard with forecast, risk, report, and anomaly views.
 - `tests/`: focused tests for ingestion, validation, feature leakage, and anomaly logic.
 
 Important gaps remain:
 
 - API endpoints are missing `POST /predict`.
-- The dashboard includes forecast/residual charts and anomaly drilldown, but not the full model report.
-- Docker, CI, and a combined `make run` are not implemented.
+- Docker and a combined `make run` are not implemented.
 - SHAP is optional via `.[explain]` and should wait until the model pipeline is stable.
 - XGBoost is preferred, but training falls back to scikit-learn histogram gradient boosting when the native XGBoost/OpenMP runtime is unavailable.
 - DuckDB is not currently a dependency; keep the first version pandas + Parquet unless query complexity justifies adding DuckDB.

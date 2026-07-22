@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-GridCast CA is a Python 3.12 project for CAISO demand forecast correction and anomaly analysis. Core package code lives in `src/`: `src/data/` handles EIA ingestion and validation, `src/features/` builds leakage-aware model frames, `src/models/` contains training, evaluation, and baselines, and `src/anomalies/` detects and explains residual outliers. Application entry points live in `app/` (`api.py` for FastAPI, `dashboard.py` for Streamlit). Tests are in `tests/` and mirror the source areas. Generated datasets, model outputs, and summaries belong in `data/`, `artifacts/`, and `reports/`; avoid committing large generated files unless they are intentionally curated.
+GridWatch CA is a Python 3.12 project for auditing CAISO day-ahead demand forecast reliability with DOE/EIA hourly grid data. Core package code lives in `src/`: `src/data/` handles EIA ingestion and validation, `src/features/` builds leakage-aware model frames, `src/models/` contains baselines, residual correction, and risk reports, and `src/anomalies/` detects and explains forecast misses. Application entry points live in `app/` (`api.py` for FastAPI, `dashboard.py` for Streamlit). Tests are in `tests/` and mirror the source areas. Generated datasets, model outputs, and summaries belong in `data/`, `artifacts/`, and `reports/`; avoid committing large generated files unless they are intentionally curated.
 
 ## Build, Test, and Development Commands
 

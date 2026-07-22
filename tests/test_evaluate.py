@@ -2,7 +2,12 @@ from __future__ import annotations
 
 import pandas as pd
 
-from src.models.evaluate import build_performance_breakdowns, forecast_comparison_metrics
+from src.models.evaluate import (
+    build_performance_breakdowns,
+    forecast_comparison_metrics,
+    max_consecutive_true,
+    operational_risk_metrics,
+)
 
 
 def test_forecast_comparison_metrics_reports_improvement():
@@ -42,3 +47,29 @@ def test_build_performance_breakdowns_groups_test_rows():
         "normal_demand",
         "top_10_pct_demand",
     }
+    assert "operational_risk" in report
+
+
+def test_max_consecutive_true_counts_runs():
+    values = pd.Series([True, True, False, True, True, True, False])
+
+    assert max_consecutive_true(values) == 3
+
+
+def test_operational_risk_metrics_focuses_on_underprediction():
+    df = pd.DataFrame(
+        {
+            "actual_demand_mw": [100.0, 120.0, 140.0, 160.0],
+            "official_forecast_mw": [90.0, 110.0, 170.0, 130.0],
+            "corrected_forecast_mw": [95.0, 118.0, 150.0, 155.0],
+            "official_residual_mw": [10.0, 10.0, -30.0, 30.0],
+            "corrected_residual_mw": [5.0, 2.0, -10.0, 5.0],
+        }
+    )
+
+    metrics = operational_risk_metrics(df)
+
+    assert metrics["official_underprediction_rate"] == 0.75
+    assert metrics["corrected_underprediction_rate"] == 0.75
+    assert metrics["official_max_consecutive_underforecast_hours"] == 2
+    assert metrics["required_reserve_margin_proxy_mw"] == 30.0

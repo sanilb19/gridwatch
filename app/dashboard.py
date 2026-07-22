@@ -1,4 +1,4 @@
-"""Streamlit dashboard for local GridCast CA exploration."""
+"""Streamlit dashboard for local GridWatch CA exploration."""
 
 from __future__ import annotations
 
@@ -74,11 +74,11 @@ def breakdown_table(
     )
 
 
-st.set_page_config(page_title="GridCast CA", layout="wide")
-st.title("GridCast CA")
+st.set_page_config(page_title="GridWatch CA", layout="wide")
+st.title("GridWatch CA")
 st.caption(
-    "CAISO demand forecast correction using DOE/EIA hourly grid data. "
-    "Residuals are actual demand minus forecast, measured in MW."
+    "An AI audit of CAISO's publicly submitted day-ahead demand forecasts using "
+    "DOE/EIA hourly grid data. Residuals are actual demand minus forecast, measured in MW."
 )
 
 if not FORECAST_PATH.exists():
@@ -91,7 +91,7 @@ baseline_metrics = load_json(BASELINE_METRICS_PATH)
 breakdowns = load_json(PERFORMANCE_BREAKDOWNS_PATH)
 test_forecasts = all_forecasts[all_forecasts["split"] == "test"]
 
-st.subheader("Model Status")
+st.subheader("Forecast Reliability Summary")
 metric_cols = st.columns(4)
 official_mae = metric_value(metrics, ["test", "official", "mae"])
 corrected_mae = metric_value(metrics, ["test", "corrected", "mae"])
@@ -100,7 +100,7 @@ model_type = metrics.get("model_type", "unknown")
 metric_cols[0].metric("Official forecast MAE", format_mw(official_mae))
 metric_cols[1].metric("Corrected forecast MAE", format_mw(corrected_mae))
 metric_cols[2].metric("MAE improvement", format_pct(improvement))
-metric_cols[3].metric("Model", str(model_type).replace("_", " ").title())
+metric_cols[3].metric("Audit model", str(model_type).replace("_", " ").title())
 
 split_options = ["test", "validation", "train", "all"]
 split_label = st.selectbox(
@@ -139,10 +139,10 @@ if filtered.empty:
     st.warning("No rows match the selected filters.")
     st.stop()
 
-st.subheader("Demand Forecast Comparison")
+st.subheader("Official Forecast Audit")
 st.caption(
     "This chart compares actual CAISO demand with the official EIA/CAISO day-ahead "
-    "forecast and the model's corrected forecast."
+    "forecast and an audit model's corrected forecast."
 )
 forecast_fig = px.line(
     filtered,
@@ -214,6 +214,33 @@ hour_fig.for_each_trace(
 )
 hour_fig.update_layout(legend_title_text="")
 st.plotly_chart(hour_fig, width="stretch")
+
+st.subheader("Operational Risk Metrics")
+if breakdowns.get("operational_risk"):
+    risk = breakdowns["operational_risk"]
+    risk_cols = st.columns(4)
+    risk_cols[0].metric(
+        "Official underprediction rate",
+        format_pct(risk["official_underprediction_rate"] * 100),
+    )
+    risk_cols[1].metric(
+        "Corrected underprediction rate",
+        format_pct(risk["corrected_underprediction_rate"] * 100),
+    )
+    risk_cols[2].metric(
+        "Worst 1% official underprediction",
+        format_mw(risk["official_worst_1pct_underprediction_mw"]),
+    )
+    risk_cols[3].metric(
+        "Max underforecast run",
+        f"{risk['official_max_consecutive_underforecast_hours']} hours",
+    )
+    st.caption(
+        "Underprediction means actual demand exceeded the forecast. The reserve-margin "
+        "proxy is the largest official underforecast in the test period."
+    )
+else:
+    st.info("Run `make report` to generate operational risk metrics.")
 
 st.subheader("Model Report")
 if breakdowns:
