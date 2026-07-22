@@ -1,0 +1,23 @@
+Metadata-Version: 2.4
+Name: gridcast-ca
+Version: 0.1.0
+Summary: CAISO demand forecast correction and anomaly analysis using EIA hourly grid data.
+Requires-Python: >=3.12
+Requires-Dist: fastapi>=0.115
+Requires-Dist: joblib>=1.4
+Requires-Dist: numpy>=2.0
+Requires-Dist: pandas>=2.2
+Requires-Dist: plotly>=5.24
+Requires-Dist: pyarrow>=17.0
+Requires-Dist: pydantic>=2.8
+Requires-Dist: requests>=2.32
+Requires-Dist: scikit-learn>=1.5
+Requires-Dist: streamlit>=1.38
+Requires-Dist: uvicorn>=0.30
+Requires-Dist: xgboost>=2.1
+Provides-Extra: dev
+Requires-Dist: pytest>=8.3; extra == "dev"
+Requires-Dist: pytest-cov>=5.0; extra == "dev"
+Requires-Dist: ruff>=0.6; extra == "dev"
+Provides-Extra: explain
+Requires-Dist: shap>=0.46; extra == "explain"
